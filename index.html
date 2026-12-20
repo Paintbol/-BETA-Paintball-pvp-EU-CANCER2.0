@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>A OÇAROBA 3D</title>
+<style>
+:root{--gold:#f3c66b;--glass:rgba(10,18,20,.78);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a20;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#172b32,#101719);z-index:20;font-weight:700;letter-spacing:.08em}
+#menu{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(90deg,rgba(4,12,15,.86),rgba(4,12,15,.34)),linear-gradient(0deg,rgba(4,12,15,.5),transparent)}
+.panel{width:min(570px,100%);padding:24px;border:1px solid var(--line);border-radius:22px;background:rgba(8,17,19,.82);backdrop-filter:blur(12px);box-shadow:0 24px 80px #0008}
+.eyebrow{color:var(--gold);font-size:12px;letter-spacing:.22em;font-weight:800}
+h1{font-size:clamp(34px,8vw,58px);line-height:.98;margin:8px 0 10px;text-shadow:0 4px 24px #000}
+.sub{color:#d4dfdc;margin:0 0 18px;line-height:1.45}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}
+.char{border:1px solid #ffffff30;border-radius:14px;background:#ffffff0b;color:white;padding:10px 7px;text-align:center;min-width:0}
+.char.selected{border-color:var(--gold);background:#e6b95b20;box-shadow:inset 0 0 0 1px var(--gold)}
+.avatar{height:72px;display:grid;place-items:center;font-size:43px;background:linear-gradient(145deg,#31453d,#17231f);border-radius:10px;margin-bottom:8px}
+.char b{display:block;font-size:13px}.char small{color:#bdc9c4;font-size:10px}
+button{font:inherit;cursor:pointer}
+.primary{width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(135deg,#f2cf83,#c78c3e);color:#21190e;font-weight:900;font-size:16px;box-shadow:0 7px 24px #0005}
+.note{font-size:11px;color:#aebbb5;margin-top:12px;line-height:1.4}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
+.pill{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);font-size:12px;text-shadow:0 1px 3px #000}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#objective{max-width:58%;color:#f6e5bd}
+#crosshair{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);opacity:.9}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 1px 4px #000}
+#crosshair:before{width:2px;height:22px;left:10px}#crosshair:after{height:2px;width:22px;top:10px}
+#bottom{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end}
+#joy{width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#101b1b77;pointer-events:auto;position:relative;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#f0d49a99;border:1px solid #fff9;box-shadow:0 4px 15px #0007}
+.controls{display:flex;gap:9px;align-items:end;pointer-events:auto}
+.action{width:62px;height:62px;border-radius:50%;border:1px solid #ffffff66;background:#17251fdb;color:white;font-weight:800;box-shadow:0 5px 18px #0008;touch-action: manipulation}
+.action.fire{width:76px;height:76px;background:linear-gradient(145deg,#f1d18c,#b77c39);color:#24190c;border:0}
+#toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:#101b1ddd;padding:11px 18px;border-radius:20px;border:1px solid #ffffff35;opacity:0;transition:opacity .25s;white-space:nowrap}
+@media(max-width:420px){.panel{padding:18px}.cards{gap:6px}.avatar{height:60px}#joy{width:104px;height:104px}#knob{left:28px;top:28px}.action{width:55px;height:55px}.action.fire{width:68px;height:68px}}
+</style>
+</head>
+<body>
+<div id="loading">PREPARANDO A FAZENDA…</div>
+<div id="menu">
+ <div class="panel">
+  <div class="eyebrow">AVENTURA 3D • EDIÇÃO FAZENDA</div>
+  <h1>A OÇAROBA <span style="color:var(--gold)">3D</span></h1>
+  <p class="sub">Explore o sítio, encontre seus amigos e acerte os alvos de tinta. Escolha seu personagem para começar.</p>
+  <div class="cards">
+   <button class="char selected" data-char="cowboy"><div class="avatar">🤠</div><b>Boiadeiro</b><small>Lançador verde</small></button>
+   <button class="char" data-char="mil"><div class="avatar">🧢</div><b>Menino Verde</b><small>Estilo militar</small></button>
+   <button class="char" data-char="y2k"><div class="avatar">💗</div><b>Menina Y2K</b><small>Preto e rosa</small></button>
+  </div>
+  <button class="primary" id="start">ENTRAR NO SÍTIO</button>
+  <div class="note">Controles: joystick para andar • arraste a tela para olhar • botão TINTA para disparar. No computador: WASD + mouse + espaço.</div>
+ </div>
+</div>
+<div id="hud">
+ <div id="top"><div class="pill" id="objective">FASE 1 • O SÍTIO<br>Encontre os 5 alvos de tinta.</div><div class="pill" id="score">Alvos: 0/5</div></div>
+ <div id="crosshair"></div><div id="toast"></div>
+ <div id="bottom">
+  <div id="joy"><div id="knob"></div></div>
+  <div class="controls">
+   <button class="action" id="cam">CÂMERA</button>
+   <button class="action fire" id="fire">TINTA</button>
+  </div>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+<script>
+(()=>{
+const loading=document.getElementById('loading'),menu=document.getElementById('menu'),hud=document.getElementById('hud');
+if(!window.THREE){loading.textContent='Não foi possível carregar o motor 3D. Verifique a internet e recarregue.';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8d5);scene.fog=new THREE.Fog(0x9bc8d5,38,125);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9f1ff,0x536044,1.65));
+const sun=new THREE.DirectionalLight(0xffe2b1,2.5);sun.position.set(-24,38,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const grass=mat(0x567746),dirt=mat(0x9a7954),wood=mat(0x795337),wood2=mat(0x9a7049),roof=mat(0x704538),white=mat(0xe4dfcf),leaf=mat(0x345d36),leaf2=mat(0x527c3d),dark=mat(0x26312b),skin=mat(0xc98f69),denim=mat(0x344d67),pink=mat(0xe982b5);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(9,95),dirt);path.rotation.x=-Math.PI/2;path.position.set(0,.005,-17);path.receiveShadow=true;scene.add(path);
+function box(parent,x,y,z,sx,sy,sz,material){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function sphere(parent,x,y,z,s,material){const o=new THREE.Mesh(new THREE.SphereGeometry(s,16,12),material);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function tree(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.28*scale,2.5*scale,8),wood);trunk.position.y=1.25*scale;trunk.castShadow=true;g.add(trunk);for(let i=0;i<4;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((1.05-i*.08)*scale,1),i%2?leaf:leaf2);crown.position.set((Math.random()-.5)*.7*scale,(2.6+i*.36)*scale,(Math.random()-.5)*.7*scale);crown.castShadow=true;g.add(crown)}}
+for(let i=0;i<34;i++){let x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;if(Math.abs(x)>8||Math.abs(z)>12)tree(x,z,.7+Math.random()*.65)}
+// farmhouse and barn
+function house(x,z,w,d,h,wall,roofMat){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,h/2,0,w,h,d,wall);const r=new THREE.Mesh(new THREE.ConeGeometry(Math.sqrt(w*w+d*d)*.52,2.2,4),roofMat);r.position.y=h+1;r.rotation.y=Math.PI/4;r.castShadow=true;g.add(r);box(g,0,1.05,d/2+.015,1.25,2.1,.12,wood);for(let side of [-1,1]){box(g,side*w*.28,1.7,-d/2-.02,.8,.8,.08,mat(0x8ab3bd,.3))}return g}
+house(-13,-17,10,8,5,white,roof);house(15,-29,12,10,5,wood2,roof);
+const barn=new THREE.Group();barn.position.set(11,0,1);scene.add(barn);box(barn,0,3,0,13,6,10,mat(0x8b4938));const br=new THREE.Mesh(new THREE.ConeGeometry(9,3.5,4),roof);br.position.y=7; br.rotation.y=Math.PI/4;br.castShadow=true;barn.add(br);box(barn,0,2.2,5.08,3.4,4.4,.18,wood);box(barn,-2.1,2.4,5.2,.18,4.7,.22,white);box(barn,2.1,2.4,5.2,.18,4.7,.22,white);
+// fence
+for(let z=-34;z<26;z+=3){for(let x of [-7,7]){box(scene,x,.65,z,.16,1.3,.16,wood);box(scene,x,.42,z,1.3,.12,.12,wood2);box(scene,x,.95,z,1.3,.12,.12,wood2)}}
+for(let i=0;i<16;i++){const x=-24+i*3;box(scene,x,.55,25,.15,1.1,.15,wood);box(scene,x,.45,25,2.9,.12,.12,wood2)}
+// rocks, shrubs, hay bales
+for(let i=0;i<20;i++){const x=(Math.random()-.5)*55,z=(Math.random()-.5)*55;if(Math.abs(x)<9&&Math.abs(z)<15)continue;const b=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.5,0),mat(0x65705a));b.position.set(x,.25,z);b.scale.y=.6;b.castShadow=true;scene.add(b)}
+for(let i=0;i<5;i++){const bale=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.4,16),mat(0xc4a45e));bale.rotation.z=Math.PI/2;bale.position.set(-17+i*2,0.8,8);bale.castShadow=true;scene.add(bale)}
+// character model
+let chosen='cowboy',player,playerGroup,third=false, yaw=0,pitch=-.08, move={x:0,y:0},keys={},targets=[],hits=0,shots=[],running=false,stage=1;
+function makeCharacter(type){const g=new THREE.Group();const clothes=type==='mil'?mat(0x465b2c):type==='y2k'?mat(0xe77eae):mat(0x8b5b35);const pants=type==='y2k'?mat(0x20232c):type==='mil'?mat(0x35452b):denim;
+ // torso, legs, arms, head
+ box(g,0,1.48,0,.72,.92,.38,clothes);box(g,-.22,.63,0,.25,.78,.3,pants);box(g,.22,.63,0,.25,.78,.3,pants);
+ box(g,-.52,1.47,0,.22,.78,.25,clothes).rotation.z=-.12;box(g,.52,1.47,0,.22,.78,.25,clothes).rotation.z=.12;
+ sphere(g,0,2.18,0,.29,skin);sphere(g,-.105,2.22,.25,.035,dark);sphere(g,.105,2.22,.25,.035,dark);
+ // hair
+ if(type==='y2k'){sphere(g,0,2.31,-.03,.31,mat(0x3b211d));box(g,0,1.98,-.28,.15,.58,.18,mat(0x3b211d))}
+ else sphere(g,0,2.36,-.04,.3,mat(type==='mil'?0x34271d:0x4b2b19));
+ if(type==='cowboy'){const hat=mat(0x5a3824);const brim=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.08,24),hat);brim.position.y=2.48;g.add(brim);const crown=new THREE.Mesh(new THREE.CylinderGeometry(.25,.29,.3,16),hat);crown.position.y=2.66;g.add(crown)}
+ if(type==='mil'){const cap=mat(0x354a29);const c=new THREE.Mesh(new THREE.SphereGeometry(.29,16,8,0,Math.PI*2,0,Math.PI/2),cap);c.position.y=2.4;c.rotation.z=Math.PI;g.add(c);box(g,0,2.35,.28,.5,.06,.38,cap)}
+ if(type==='y2k'){sphere(g,-.31,2.18,0,.12,mat(0x33201e));sphere(g,.31,2.18,0,.12,mat(0x33201e));box(g,0,1.0,.01,.5,.08,.32,mat(0x25252a))}
+ // paintball marker in hand
+ const gun=box(g,.48,1.34,.34,.16,.18,.68,type==='y2k'?mat(0x24242b):type==='mil'?mat(0x485b2e):mat(0x159447));box(g,.48,1.48,.15,.22,.1,.2,mat(0x202a22));
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
+playerGroup=makeCharacter(chosen);scene.add(playerGroup);playerGroup.position.set(0,0,12);
+player={x:0,z:12};
+function addTarget(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,1.5,8),wood);post.position.y=.75;g.add(post);const disk=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.13,24),mat(0xf28ab7,.45));disk.rotation.x=Math.PI/2;disk.position.set(0,1.85,0);disk.castShadow=true;g.add(disk);const center=new THREE.Mesh(new THREE.CircleGeometry(.16,20),mat(0xffd5e7));center.position.set(0,1.85,.075);g.add(center);targets.push({group:g,done:false})}
+[[-5,-5],[5,-14],[-16,4],[19,-10],[0,-27]].forEach(p=>addTarget(...p));
+const clock=new THREE.Clock();
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1800)}
+function start(){menu.style.display='none';hud.style.display='block';running=true;toast('Bem-vindo ao sítio! Encontre os 5 alvos.')}
+document.getElementById('start').onclick=start;
+document.querySelectorAll('.char').forEach(b=>b.onclick=()=>{document.querySelectorAll('.char').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');chosen=b.dataset.char;scene.remove(playerGroup);playerGroup=makeCharacter(chosen);scene.add(playerGroup);playerGroup.position.set(player.x,0,player.z)});
+document.getElementById('cam').onclick=()=>{third=!third;toast(third?'Câmera em terceira pessoa':'Câmera em primeira pessoa')};
+function shoot(){if(!running)return;const origin=new THREE.Vector3(player.x,third?1.55:1.7,player.z);const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));const ray=new THREE.Raycaster(origin,dir,0,35);const candidates=targets.filter(t=>!t.done).map(t=>t.group);const hitsRay=ray.intersectObjects(candidates,true);if(hitsRay.length){let obj=hitsRay[0].object;let target=targets.find(t=>t.group===obj.parent||t.group===obj.parent?.parent||t.group===obj.parent?.parent?.parent);if(!target){let p=obj;while(p&&!targets.some(t=>t.group===p))p=p.parent;target=targets.find(t=>t.group===p)}if(target&&!target.done){target.done=true;hits++;document.getElementById('score').textContent=`Alvos: ${hits}/5`;toast(`Alvo acertado! ${hits}/5`);target.group.children[1].material=mat(0x61d8c2);if(hits===5){toast('FASE 1 CONCLUÍDA! Sítio explorado!');document.getElementById('objective').innerHTML='FASE 1 CONCLUÍDA<br>Todos os alvos encontrados!'}}}
+const paint=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),mat(chosen==='y2k'?0xf078b6:chosen==='mil'?0x789b46:0x28d66e,.35));paint.position.copy(origin).add(dir.clone().multiplyScalar(1.2));scene.add(paint);shots.push({mesh:paint,vel:dir.multiplyScalar(24),life:1.1});}
+document.getElementById('fire').onpointerdown=e=>{e.preventDefault();shoot()};
+let joyActive=false,joyCenter={x:0,y:0};
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');
+joy.addEventListener('pointerdown',e=>{joyActive=true;joy.setPointerCapture(e.pointerId);joyCenter={x:e.clientX,y:e.clientY};updateJoy(e)});
+joy.addEventListener('pointermove',e=>{if(joyActive)updateJoy(e)});
+function updateJoy(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=36,k=Math.min(1,max/(len||1));move.x=dx*k/max;move.y=dy*k/max;knob.style.transform=`translate(${move.x*36}px,${move.y*36}px)`}
+function releaseJoy(){joyActive=false;move.x=move.y=0;knob.style.transform='translate(0,0)'}
+joy.addEventListener('pointerup',releaseJoy);joy.addEventListener('pointercancel',releaseJoy);
+let lookActive=false,last={x:0,y:0};
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;lookActive=true;last={x:e.clientX,y:e.clientY};if(e.pointerType==='mouse'&&renderer.domElement.requestPointerLock&&!('ontouchstart'in window))renderer.domElement.requestPointerLock()});
+addEventListener('pointerup',()=>lookActive=false);
+addEventListener('pointermove',e=>{if(!running)return;if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch=Math.max(-.65,Math.min(.5,pitch-e.movementY*.002))}else if(lookActive&&e.pointerType!=='mouse'){yaw-=(e.clientX-last.x)*.006;pitch=Math.max(-.65,Math.min(.5,pitch-(e.clientY-last.y)*.004));last={x:e.clientX,y:e.clientY}}});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();shoot()}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function update(dt){if(!running)return;let forward=-move.y+(keys.w?1:0)-(keys.s?1:0),side=move.x+(keys.d?1:0)-(keys.a?1:0);const len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len}const speed=6;player.x+=(Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt;player.z+=(-Math.cos(yaw)*forward+Math.sin(yaw)*side)*speed*dt;player.x=Math.max(-42,Math.min(42,player.x));player.z=Math.max(-43,Math.min(43,player.z));playerGroup.position.set(player.x,0,player.z);playerGroup.rotation.y=yaw;
+shots.forEach(s=>{s.mesh.position.addScaledVector(s.vel,dt);s.life-=dt});shots=shots.filter(s=>{if(s.life<=0){scene.remove(s.mesh);return false}return true});
+const camPos=new THREE.Vector3(player.x,0,player.z);if(third){const back=new THREE.Vector3(Math.sin(yaw)*4,2.5,Math.cos(yaw)*4);camera.position.lerp(camPos.clone().add(back),.14);camera.lookAt(player.x,1.45,player.z)}else{camera.position.set(player.x,1.68,player.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=0}
+}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}
+camera.position.set(0,3,18);camera.lookAt(0,1,0);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+loading.style.display='none';
+})();
+</script>
+</body>
+</html>
